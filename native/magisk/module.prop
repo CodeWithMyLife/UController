@@ -1,0 +1,6 @@
+id=ucontroller_web
+name=UController Web 面板
+version=v1.0.0
+versionCode=1
+author=Universal
+description=UController 独立 Web 控制器面板。开机自启，浏览器访问 http://127.0.0.1:8099 查看连接/日志/统计。数据目录 /data/adb/ucontroller-web

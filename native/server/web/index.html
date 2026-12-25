@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UController Web</title>
+<style>
+:root{
+  --bg:#f2f2f5; --card:#ffffff; --ink:#1c1c1e; --muted:#8e8e93; --line:#e5e5ea;
+  --accent:#3b82f6; --log:#8b5cf6; --danger:#ef4444; --ok:#10b981;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,"PingFang SC","Noto Sans SC",sans-serif;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;z-index:9;background:rgba(242,242,245,.92);backdrop-filter:blur(12px);padding:10px 14px;border-bottom:1px solid var(--line)}
+.hrow{display:flex;align-items:center;gap:8px;max-width:960px;margin:0 auto}
+.hrow h1{font-size:17px;font-weight:700;margin-right:auto}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.dot.ok{background:var(--ok)}.dot.bad{background:var(--danger)}
+.stat{font-size:12px;color:var(--muted)}
+nav{display:flex;gap:6px;max-width:960px;margin:8px auto 0;overflow-x:auto}
+nav button{border:0;background:#e9e9ee;color:var(--ink);border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--ink);color:#fff}
+main{max-width:960px;margin:12px auto 80px;padding:0 12px}
+.card{background:var(--card);border-radius:16px;padding:10px 12px;margin-bottom:8px}
+.toolbar{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.toolbar input[type=search]{flex:1;min-width:140px;border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:13px;background:#fff;outline:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font-size:12px;cursor:pointer;color:var(--muted)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 12px;font-size:12px;cursor:pointer}
+.btn.danger{color:var(--danger)}
+.group{background:var(--card);border-radius:14px;margin-bottom:8px;overflow:hidden}
+.gh{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;user-select:none}
+.gh .name{font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{font-size:11px;color:var(--muted);background:#f2f2f5;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.x{border:0;background:none;color:var(--muted);font-size:16px;cursor:pointer;padding:0 4px}
+.x:hover{color:var(--danger)}
+.subs{padding:0 8px 8px 26px}
+.sub{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;cursor:pointer;background:#fafafa;margin-bottom:4px}
+.sub .p{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,monospace;font-size:12px;color:#555}
+.sub.log{background:#f3effd}
+.sub.log .p{color:var(--log)}
+.row{display:flex;gap:8px;align-items:baseline;padding:7px 10px;border-radius:10px;background:#fff;border:1px solid var(--line);margin-bottom:4px;font-size:12.5px}
+.row.logrow{border-color:#e6defa;background:#fdfbff}
+.row .host{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,monospace}
+.row.logrow .host{color:var(--log)}
+.row .meta{color:var(--muted);white-space:nowrap}
+.tag{font-size:10px;border-radius:6px;padding:1px 6px;background:#eef2ff;color:var(--accent)}
+.tag.log{background:#ede9fe;color:var(--log)}
+.tag.block{background:#fee2e2;color:var(--danger)}
+.logline{font-family:ui-monospace,monospace;font-size:12px;padding:5px 10px;border-radius:8px;margin-bottom:3px;background:#fff;border:1px solid var(--line);word-break:break-all}
+.logline .lv{font-weight:700;margin-right:6px}
+.lv.info{color:var(--accent)}.lv.warning{color:#f59e0b}.lv.error{color:var(--danger)}.lv.debug{color:var(--muted)}
+.sect{margin:14px 0 6px;font-size:13px;color:var(--muted);font-weight:600}
+.empty{text-align:center;color:var(--muted);padding:40px 0}
+.more{display:block;width:100%;margin:8px 0;border:1px dashed var(--line);background:none;border-radius:10px;padding:8px;color:var(--muted);cursor:pointer}
+.kv{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);padding:2px 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <h1>UController Web</h1>
+    <span class="stat"><span id="dotCore" class="dot bad"></span> 核心</span>
+    <span class="stat"><span id="dotLog" class="dot bad"></span> 日志流</span>
+    <span class="stat" id="counts"></span>
+  </div>
+  <nav id="nav">
+    <button data-v="conn" class="on">连接</button>
+    <button data-v="hosts">访问统计</button>
+    <button data-v="logs">日志</button>
+    <button data-v="settings">设置</button>
+  </nav>
+</header>
+<main id="main"></main>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), main=$("#main");
+const api=(p,o)=>fetch(p,o).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+const post=(p)=>api(p,{method:"POST"});
+const fmtB=n=>{n=+n||0;const u=["B","KB","MB","GB","TB"];let i=0;while(n>=1024&&i<u.length-1){n/=1024;i++}return (i?n.toFixed(1):n)+u[i]};
+const fmtT=t=>{if(!t)return"";const d=new Date(t);return d.toLocaleString("zh-CN",{hour12:false})};
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+let view="conn", tab="active", grouped=true, q="", logQ="", logLevel="all", logOffset=0, logTotal=0, hostQ="";
+let invertQ=false, invertLogQ=false, invertHostQ=false;
+const effQ=(raw,inv)=>inv&&raw.trim()?"!"+raw.trim():raw;
+const expandedGroups=new Set(), expandedSubs=new Set(), expandedHosts=new Set();
+let status={activeCount:0,closedCount:0,logCount:0,hostCount:0,config:{closedCapacity:500,logCapacity:500}};
+
+async function refreshStatus(){
+  try{status=await api("/api/status");
+    $("#dotCore").className="dot "+(status.backendOK?"ok":"bad");
+    $("#dotLog").className="dot "+(status.logStreamOK?"ok":"bad");
+    $("#counts").textContent=`活动 ${status.activeCount} · 已关闭 ${status.closedCount} · 日志 ${status.logCount}`;
+  }catch(e){}
+}
+
+/* ---------- 连接 ---------- */
+async function renderConn(){
+  const groups=await api(`/api/groups?tab=${tab}&q=${encodeURIComponent(effQ(q,invertQ))}`);
+  let h=`<div class="toolbar">
+    <div class="chips">
+      <button class="chip ${tab==="active"?"on":""}" onclick="setTab('active')">活动</button>
+      <button class="chip ${tab==="closed"?"on":""}" onclick="setTab('closed')">已关闭</button>
+    </div>
+    <div class="chips">
+      <button class="chip ${grouped?"on":""}" onclick="toggleGrouped()">来源归类</button>
+    </div>
+    <button class="chip ${invertQ?"on":""}" title="反向筛选：显示不匹配的结果" onclick="invertQ=!invertQ;renderConn()">反选</button>
+    <input type="search" placeholder="搜索域名 / IP / 进程…" value="${esc(q)}" oninput="q=this.value;renderConn()">
+    ${tab==="closed"?`<button class="btn danger" onclick="clearClosed()">清空已关闭</button>`:""}
+  </div>`;
+  if(!groups.length){main.innerHTML=h+`<div class="empty">暂无数据</div>`;return}
+  if(!grouped){
+    // 平铺模式：直接列每组成员（合并各组）
+    for(const g of groups){
+      const rows=await api(`/api/members?tab=${tab}&key=${encodeURIComponent(g.key)}&limit=200&q=${encodeURIComponent(effQ(q,invertQ))}`);
+      h+=`<div class="sect">${esc(g.label)} · ${g.count}</div>`+rows.map(rowHtml).join("");
+    }
+    main.innerHTML=h;return;
+  }
+  for(const g of groups){
+    const open=expandedGroups.has(g.key);
+    h+=`<div class="group">
+      <div class="gh" onclick="toggleGroup('${esc(g.key)}')">
+        <span>${open?"▾":"▸"}</span>
+        <span class="name">${esc(g.label)}</span>
+        <span class="badge">${g.count} 条</span>
+        <span class="badge">↑${fmtB(g.upload)} ↓${fmtB(g.download)}</span>
+        ${tab==="active"
+          ?`<span class="badge">↑${fmtB(g.uploadSpeed)}/s ↓${fmtB(g.downloadSpeed)}/s</span>`
+          :`<button class="x" title="删除该组" onclick="event.stopPropagation();delGroup('${esc(g.key)}')">×</button>`}
+      </div>`;
+    if(open){
+      h+=`<div class="subs">`;
+      for(const s of g.subs){
+        const skey=g.key+"::"+(s.log?"@log":s.path);
+        const sOpen=expandedSubs.has(skey);
+        h+=`<div class="sub ${s.log?"log":""}" onclick="toggleSub('${esc(skey)}','${esc(g.key)}',${s.log?"1":"0"},'${esc(s.path)}')">
+          <span>${sOpen?"▾":"▸"}</span>
+          <span class="p">${s.log?"日志记录（using…）":(s.path||"未知路径")}</span>
+          <span class="badge">${s.count}</span>
+          ${s.log?'<span class="tag log">LOG</span>':""}
+        </div>`;
+        if(sOpen){
+          const rows=await api(`/api/members?tab=${tab}&key=${encodeURIComponent(g.key)}&hasPath=1&path=${encodeURIComponent(s.path)}&limit=500&q=${encodeURIComponent(effQ(q,invertQ))}`);
+          h+=rows.map(rowHtml).join("")||`<div class="empty">加载中…</div>`;
+        }
+      }
+      h+=`</div>`;
+    }
+    h+=`</div>`;
+  }
+  main.innerHTML=h;
+}
+function rowHtml(c){
+  const chain=(c.chains&&c.chains.length)?c.chains[c.chains.length-1]:"";
+  return `<div class="row ${c.fromLog?"logrow":""}">
+    <span class="host">${esc(c.host)}</span>
+    ${c.blocked?'<span class="tag block">阻止</span>':""}
+    ${c.fromLog?'<span class="tag log">LOG</span>':(chain?`<span class="tag">${esc(chain)}</span>`:"")}
+    <span class="meta">↑${fmtB(c.upload)} ↓${fmtB(c.download)}</span>
+    <span class="meta">${fmtT(c.fromLog?c.start:(c.closedAt||c.start))}</span>
+    ${!c.fromLog&&tab==="active"?`<button class="x" title="关闭" onclick="closeConn('${c.id}')">×</button>`:""}
+    ${!c.fromLog&&tab==="closed"?`<button class="x" title="删除" onclick="delClosed('${c.id}')">×</button>`:""}
+  </div>`;
+}
+function setTab(t){tab=t;renderConn()}
+function toggleGrouped(){grouped=!grouped;renderConn()}
+function toggleGroup(k){expandedGroups.has(k)?expandedGroups.delete(k):expandedGroups.add(k);renderConn()}
+function toggleSub(sk){expandedSubs.has(sk)?expandedSubs.delete(sk):expandedSubs.add(sk);renderConn()}
+async function closeConn(id){await post("/api/close?id="+id);renderConn()}
+async function delClosed(id){await post("/api/delete?closed="+encodeURIComponent(id));renderConn()}
+async function delGroup(k){if(!confirm("删除该来源的全部已关闭记录？"))return;await post("/api/delete?group="+encodeURIComponent(k));renderConn()}
+async function clearClosed(){if(!confirm("清空全部已关闭连接记录？"))return;await post("/api/delete?clearClosed=1");renderConn()}
+
+/* ---------- 访问统计 ---------- */
+async function renderHosts(){
+  const hosts=await api(`/api/hosts?q=${encodeURIComponent(effQ(hostQ,invertHostQ))}`);
+  let h=`<div class="toolbar">
+    <button class="chip ${invertHostQ?"on":""}" onclick="invertHostQ=!invertHostQ;renderHosts()">反选</button>
+    <input type="search" placeholder="搜索 host…" value="${esc(hostQ)}" oninput="hostQ=this.value;renderHosts()">
+    <span class="stat">同一 host 聚合显示，点击展开详情，无存储上限，直至手动删除</span>
+  </div>`;
+  if(!hosts.length){main.innerHTML=h+`<div class="empty">暂无记录</div>`;return}
+  for(const hs of hosts){
+    const open=expandedHosts.has(hs.host);
+    h+=`<div class="group"><div class="gh" onclick="toggleHost('${esc(hs.host)}')">
+      <span>${open?"▾":"▸"}</span>
+      <span class="name" style="font-family:ui-monospace,monospace">${esc(hs.host)}</span>
+      <span class="badge">${hs.count} 次</span>
+      ${hs.blocked?`<span class="tag block">阻止 ${hs.blocked}</span>`:""}
+      <span class="badge">↑${fmtB(hs.upload)} ↓${fmtB(hs.download)}</span>
+      <button class="x" title="删除该 host 记录" onclick="event.stopPropagation();delHost('${esc(hs.host)}')">×</button>
+    </div>`;
+    if(open){
+      h+=`<div class="subs"><div class="card" style="margin:0 0 4px">
+        <div class="kv"><span>首次访问</span><span>${fmtT(hs.first)}</span></div>
+        <div class="kv"><span>最近访问</span><span>${fmtT(hs.last)}</span></div>
+        <div class="kv"><span>访问次数</span><span>${hs.count}</span></div>
+        <div class="kv"><span>累计上传</span><span>${fmtB(hs.upload)}</span></div>
+        <div class="kv"><span>累计下载</span><span>${fmtB(hs.download)}</span></div>
+        <div class="kv"><span>被阻止次数</span><span>${hs.blocked}</span></div>
+        <div class="kv"><span>来源进程</span><span>${esc((hs.processes||[]).join(", ")||"-")}</span></div>
+      </div></div>`;
+    }
+    h+=`</div>`;
+  }
+  main.innerHTML=h;
+}
+function toggleHost(hst){expandedHosts.has(hst)?expandedHosts.delete(hst):expandedHosts.add(hst);renderHosts()}
+async function delHost(hst){if(!confirm(`删除 ${hst} 的全部统计？`))return;await post("/api/delete?host="+encodeURIComponent(hst));renderHosts()}
+
+/* ---------- 日志 ---------- */
+async function renderLogs(){
+  const data=await api(`/api/logs?level=${logLevel}&q=${encodeURIComponent(effQ(logQ,invertLogQ))}&offset=${logOffset}&limit=200`);
+  logTotal=data.total;
+  let h=`<div class="toolbar">
+    <div class="chips">${["all","info","warning","error","debug"].map(l=>
+      `<button class="chip ${logLevel===l?"on":""}" onclick="setLogLevel('${l}')">${l==="all"?"全部":l}</button>`).join("")}</div>
+    <button class="chip ${invertLogQ?"on":""}" onclick="invertLogQ=!invertLogQ;logOffset=0;renderLogs()">反选</button>
+    <input type="search" placeholder="搜索日志…" value="${esc(logQ)}" oninput="logQ=this.value;logOffset=0;renderLogs()">
+    <span class="stat">共 ${logTotal} 条</span>
+  </div>`;
+  h+=(data.entries||[]).map(e=>`<div class="logline"><span class="lv ${e.level}">${e.level}</span>${esc(e.payload)}</div>`).join("");
+  if(logOffset+200<logTotal)h+=`<button class="more" onclick="logOffset+=200;renderLogs()">加载更早的日志…</button>`;
+  main.innerHTML=h||`<div class="empty">暂无日志</div>`;
+}
+function setLogLevel(l){logLevel=l;logOffset=0;renderLogs()}
+
+/* ---------- 设置 ---------- */
+function renderSettings(){
+  const c=status.config;
+  const closedOpts=[100,250,500,1000,2000,5000,10000,50000,100000,500000];
+  const logOpts=[100,250,500,1000,2000,5000,10000,50000,100000,500000,1000000];
+  main.innerHTML=`
+  <div class="sect">已关闭连接缓存（当前 ${c.closedCapacity}）</div>
+  <div class="chips">${closedOpts.map(v=>`<button class="chip ${v===c.closedCapacity?"on":""}" onclick="setCap(${v},${c.logCapacity})">${v}</button>`).join("")}</div>
+  <div class="sect">日志缓存（当前 ${c.logCapacity}，总量上限为其 2 倍）</div>
+  <div class="chips">${logOpts.map(v=>`<button class="chip ${v===c.logCapacity?"on":""}" onclick="setCap(${c.closedCapacity},${v})">${v}</button>`).join("")}</div>
+  <div class="sect">说明</div>
+  <div class="card" style="font-size:12.5px;color:var(--muted)">
+    数据每产生即写入 journal 落盘，强杀进程不丢；每分钟生成快照并清理 journal；重启自动恢复。<br>
+    「日志记录（using…）」子分组来自核心日志解析，紫色标识，与真实连接区分。<br>
+    监听地址、后端地址等通过命令行参数或环境变量配置（-listen / -backend / -secret / -data）。
+  </div>`;
+}
+async function setCap(closed,logc){
+  await api("/api/config",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({closedCapacity:closed,logCapacity:logc})});
+  await refreshStatus();renderSettings();
+}
+
+/* ---------- 主循环 ---------- */
+function render(){
+  if(view==="conn")return renderConn();
+  if(view==="hosts")return renderHosts();
+  if(view==="logs")return renderLogs();
+  if(view==="settings")return renderSettings();
+}
+$("#nav").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  view=b.dataset.v;
+  document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on",x===b));
+  render();
+});
+refreshStatus();render();
+setInterval(async()=>{await refreshStatus();if(view!=="settings")render();},1000);
+</script>
+</body>
+</html>
